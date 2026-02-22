@@ -28,6 +28,7 @@
 #define _NATIVES_H_
 
 #include "sdk/smsdk_ext.h"
+#include <cstdint>
 #include <string>
 
 cell_t MessageBot_SetLoginData(IPluginContext *pContext, const cell_t *params);

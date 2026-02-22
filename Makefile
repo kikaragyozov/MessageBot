@@ -44,11 +44,11 @@ CPP_OSX = clang
 
 INCLUDE += -I. -I.. -Isdk -I3rdparty -I3rdparty/json -I$(SMSDK)/public -I$(SMSDK)/public/amtl -I$(SMSDK)/public/amtl/amtl -I$(SMSDK)/sourcepawn/include -I$(SMSDK)/core -I$(CURL)/include
 
-LINK += -lrt -m32 -lm -ldl -lstdc++ $(CURL)/lib/.libs/libcurl.a $(OPENSSL)/lib/libssl.a $(OPENSSL)/lib/libcrypto.a $(ZLIB)/lib/libz.a $(IDN)/lib/libidn2.a
+LINK += -lrt -lm -ldl -lstdc++ $(CURL)/lib/.libs/libcurl.a $(OPENSSL)/lib/libssl.a $(OPENSSL)/lib/libcrypto.a $(ZLIB)/lib/libz.a $(IDN)/lib/libidn2.a
 
 CFLAGS += -std=c++0x -DPOSIX -DCURL_STATICLIB -Dstricmp=strcasecmp -D_stricmp=strcasecmp -D_strnicmp=strncasecmp -Dstrnicmp=strncasecmp \
 	-D_snprintf=snprintf -D_vsnprintf=vsnprintf -D_alloca=alloca -Dstrcmpi=strcasecmp -DCOMPILER_GCC -Wall -Werror \
-	-Wno-overloaded-virtual -Wno-switch -Wno-deprecated -Wno-deprecated-declarations -Wno-unknown-pragmas -Wno-write-strings -Wno-unused -msse -DSOURCEMOD_BUILD -DHAVE_STDINT_H -m32
+	-Wno-overloaded-virtual -Wno-switch -Wno-deprecated -Wno-deprecated-declarations -Wno-unknown-pragmas -Wno-write-strings -Wno-unused -Wno-nonnull -Wno-address -msse -DSOURCEMOD_BUILD -DHAVE_STDINT_H -fPIC
 CPPFLAGS += -Wno-non-virtual-dtor -fno-rtti
 
 ################################################
@@ -82,8 +82,8 @@ ifeq "$(IS_CLANG)" "1"
 	CPP_MAJOR := $(shell $(CPP) --version | grep clang | sed "s/.*version \([0-9]\)*\.[0-9]*.*/\1/")
 	CPP_MINOR := $(shell $(CPP) --version | grep clang | sed "s/.*version [0-9]*\.\([0-9]\)*.*/\1/")
 else
-	CPP_MAJOR := $(shell $(CPP) -dumpversion >&1 | cut -b1)
-	CPP_MINOR := $(shell $(CPP) -dumpversion >&1 | cut -b3)
+	CPP_MAJOR := $(shell $(CPP) -dumpfullversion -dumpversion >&1 | cut -d. -f1)
+	CPP_MINOR := $(shell $(CPP) -dumpfullversion -dumpversion >&1 | cut -d. -f2)
 endif
 
 # If not clang
@@ -108,6 +108,7 @@ ifeq "$(shell expr $(OS) \= Linux \& $(IS_CLANG) \= 0)" "1"
 endif
 
 OBJ_BIN := $(OBJECTS:%.cpp=$(BIN_DIR)/%.o)
+OBJ_BIN := $(OBJ_BIN:%.cc=$(BIN_DIR)/%.o)
 
 # This will break if we include other Makefiles, but is fine for now. It allows
 #  us to make a copy of this file that uses altered paths (ie. Makefile.mine)
@@ -117,13 +118,16 @@ MAKEFILE_NAME := $(CURDIR)/$(word $(words $(MAKEFILE_LIST)),$(MAKEFILE_LIST))
 $(BIN_DIR)/%.o: %.cpp
 	$(CPP) $(INCLUDE) $(CFLAGS) $(CPPFLAGS) -o $@ -c $<
 
+$(BIN_DIR)/%.o: %.cc
+	$(CPP) $(INCLUDE) $(CFLAGS) $(CPPFLAGS) -o $@ -c $<
+
 all: check
 	mkdir -p $(BIN_DIR)/3rdparty/base64
 	mkdir -p $(BIN_DIR)/3rdparty/bigint
 	mkdir -p $(BIN_DIR)/3rdparty/json
 	mkdir -p $(BIN_DIR)/rsa
 	mkdir -p $(BIN_DIR)/sdk
-	cp -f $(CURL)/lib/ca-bundle.crt ca-bundle.crt
+	cp -f $(CURL)/lib/ca-bundle.crt ca-bundle.crt 2>/dev/null || cp -f /etc/ssl/certs/ca-certificates.crt ca-bundle.crt 2>/dev/null || true
 	$(MAKE) -f $(MAKEFILE_NAME) extension
 
 check:

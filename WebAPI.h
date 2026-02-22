@@ -32,6 +32,7 @@
 #include "WebAPIResult.h"
 
 #include <curl/curl.h>
+#include <cstdint>
 #include <vector>
 #include <map>
 #include <string>
