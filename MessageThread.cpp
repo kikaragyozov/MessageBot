@@ -29,13 +29,25 @@
 #include "Callback.h"
 #include "WebAPI.h"
 
+#include <exception>
+
 MessageThread::MessageThread(Message message, std::shared_ptr<CallbackFunction_t> callbackFunction) :
     message(message), callbackFunction(callbackFunction) {}
 
 void MessageThread::RunThread(IThreadHandle *pHandle) {
-    // Send message via Webapi
-    WebAPI webApi;
-    WebAPIResult_t result = webApi.SendSteamMessage(message);
+    WebAPIResult_t result;
+
+    try {
+        // Send message via Webapi
+        WebAPI webApi;
+        result = webApi.SendSteamMessage(message);
+    } catch (const std::exception &ex) {
+        result.type = WebAPIResult_API_ERROR;
+        result.error = std::string("Exception: ") + ex.what();
+    } catch (...) {
+        result.type = WebAPIResult_API_ERROR;
+        result.error = "Unknown exception in message thread";
+    }
 
     // Add callback to queue
     messageBot.AppendCallback(std::make_shared<Callback>(this->callbackFunction, result.type, result.error));

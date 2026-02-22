@@ -43,13 +43,13 @@ BigUnsigned *RSAKey::DoPublic(BigUnsigned *x) {
 std::string RSAKey::Encrypt(std::string text) {
     BigUnsigned *m = pkcs1pad2(text, (n.bitLength() + 7) >> 3);
     if (!m) {
-        return nullptr;
+        return std::string();
     }
 
     BigUnsigned *c = DoPublic(m);
     if (!c) {
         delete m;
-        return nullptr;
+        return std::string();
     }
 
     std::string hex = HexDecode(BigUnsignedInABase(*c, 16));

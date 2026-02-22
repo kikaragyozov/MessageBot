@@ -34,6 +34,7 @@
 #include <algorithm>
 #include <random>
 #include <fstream>
+#include <inttypes.h>
 
 #define CLIENT_ID "DE45CD61"
 #define CLIENT_SCOPE "read_profile write_profile read_client write_client"
@@ -370,14 +371,14 @@ Json::Value WebAPI::AcceptFriend(std::string sessionId, std::string ownSteamId, 
 }
 
 Json::Value WebAPI::SendSteamMessage(std::string accessToken, std::string umqid, uint64_t steamid, std::string text) {
-    Debug("[DEBUG] Trying to send a message to '%lld'", steamid);
+    Debug("[DEBUG] Trying to send a message to '%" PRIu64 "'", steamid);
 
     Json::Value result;
     Json::Reader reader;
 
     // Send the message
     WebAPI::WriteDataInfo pageInfo = this->GetPage(this->webAPIClient, "https://api.steampowered.com/ISteamWebUserPresenceOAuth/Message/v0001",
-                                                   USER_AGENT_APP, "access_token=%s&umqid=%s&type=saytext&steamid_dst=%lld&text=%s",
+                                                   USER_AGENT_APP, "access_token=%s&umqid=%s&type=saytext&steamid_dst=%" PRIu64 "&text=%s",
                                                    accessToken.c_str(), umqid.c_str(), steamid, urlencode(text).c_str());
 
     // Valid result?
@@ -540,12 +541,12 @@ WebAPI::WriteDataInfo WebAPI::GetPage(CURL *client, std::string url, std::string
     curl_easy_reset(client);
 
     // Process post list
-    char postStr[1024];
+    char postStr[4096];
     if (post) {
         va_list argptr;
 
         va_start(argptr, post);
-        vsprintf(postStr, post, argptr);
+        vsnprintf(postStr, sizeof(postStr), post, argptr);
         va_end(argptr);
     } else {
         postStr[0] = '\0';
